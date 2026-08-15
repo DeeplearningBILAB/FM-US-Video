@@ -1,0 +1,144 @@
+# Paper benchmark rows — maps to your main results table.
+# Dice/IoU reported as 0–100 integers; MHD in mm.
+
+benchmarks:
+  test_a_pa:
+    paper_name: "Test A set"
+    kind: pa_macro
+    pa_root: data/PA
+    prob_threshold: 0.1
+    nms_iou: 0.7
+    reference: { dice_pct: 89, iou_pct: 80, mhd_mm: 0.14 }
+
+  unseen_b_540:
+    paper_name: "Unseen B set (540)"
+    kind: coco_folder
+    data_dir: data/223540
+    prob_threshold: 0.1
+    nms_iou: 0.5
+    reference: { dice_pct: 91, iou_pct: 84, mhd_mm: 0.10 }
+
+  unseen_c_826:
+    paper_name: "Unseen C set (826)"
+    kind: coco_folder
+    data_dir: data/210826
+    prob_threshold: 0.1
+    nms_iou: 0.5
+    reference: { dice_pct: 92, iou_pct: 85, mhd_mm: 0.10 }
+
+  invivo_human:
+    paper_name: "Unseen In vivo human data"
+    kind: invivo_labeled
+    image_dir: data/invivo_human
+    label_dir: data/invivo_human/label
+    metric_mask_mode: best_iou
+    gt_clean_mode: largest_min_area
+    tolerance_px: 6
+    label_diff_threshold: 20
+    reference: { dice_pct: 92, iou_pct: 85, mhd_mm: 0.11 }
+
+  unseen_d_test:
+    paper_name: "Unseen D set (old test set)"
+    kind: npz_gt
+    dataset: test_set
+    metric_mask_mode: union
+    independent_frames: false
+    gt_clean_mode: largest_min_area
+    gt_frame_offset: 0
+    tolerance_px: 0
+    reference: { dice_pct: 88, iou_pct: 80, mhd_mm: 0.36 }
+
+  unseen_e_18g:
+    paper_name: "Unseen E set 18G"
+    kind: npz_gt
+    dataset: exp_set_sequence_21
+    metric_mask_mode: best_iou
+    gt_clean_mode: largest_min_area
+    gt_frame_offset: 0
+    tolerance_px: 2
+    reference: { dice_pct: 80, iou_pct: 67, mhd_mm: 0.68 }
+
+  unseen_f_23g:
+    paper_name: "Unseen F set 5 23G"
+    kind: npz_gt
+    dataset: exp_set_sequence_23
+    metric_mask_mode: best_iou
+    gt_clean_mode: none
+    gt_frame_offset: 1
+    tolerance_px: 2
+    reference: { dice_pct: 77, iou_pct: 63, mhd_mm: 1.06 }
+
+defaults:
+  config: configs/needle_ultrasound_config.yaml
+  weights: outputs/needle_ultrasound_5sets_train80_val20/best_lora_weights.pt
+  prompt: needle
+  threshold: 0.1
+  nms_iou: 0.5
+  pixel_to_mm_ratio: 0.1
+  gt_min_component_area: 20
+
+architecture_ablation:
+  sequence_datasets:
+    - test_set
+    - exp_set_sequence_21
+    - exp_set_sequence_23
+  conditions:
+    - name: base_independent
+      model: base
+      independent_frames: true
+      metric_mask_mode: top1
+    - name: base_tracking_union
+      model: base
+      independent_frames: false
+      metric_mask_mode: union
+    - name: base_tracking_top1
+      model: base
+      independent_frames: false
+      metric_mask_mode: top1
+    - name: lora_independent
+      model: lora
+      independent_frames: true
+      metric_mask_mode: top1
+    - name: lora_tracking_union
+      model: lora
+      independent_frames: false
+      metric_mask_mode: union
+    - name: lora_tracking_top1
+      model: lora
+      independent_frames: false
+      metric_mask_mode: top1
+  prompt_variants:
+    - needle
+    - object
+
+lora_rank_sweep:
+  ranks: [4, 8, 16]
+  alpha_ratio: 2.0
+  output_prefix: outputs/ablations/lora_rank
+
+# No-GT temporal tracking ablation (run_video_temporal_ablation.py)
+# Uses real MP4 ultrasound videos — no ground-truth labels in this eval.
+video_temporal_ablation:
+  sources:
+    - id: video_912
+      paper_name: "Test A video (912)"
+      kind: mp4
+      path: data/video_912.mp4
+    - id: unseen_video_540
+      paper_name: "Unseen B video (540)"
+      kind: mp4
+      path: data/unseen_video_540.mp4
+    - id: unseen_video_826
+      paper_name: "Unseen C video (826)"
+      kind: mp4
+      path: data/unseen_video_826.mp4
+  conditions:
+    - name: lora_independent
+      independent_frames: true
+      metric_mask_mode: top1
+    - name: lora_tracking_top1
+      independent_frames: false
+      metric_mask_mode: top1
+    - name: lora_tracking_union
+      independent_frames: false
+      metric_mask_mode: union

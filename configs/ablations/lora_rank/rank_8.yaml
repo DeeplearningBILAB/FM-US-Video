@@ -1,0 +1,82 @@
+model:
+  name: facebook/sam3
+  cache_dir: null
+lora:
+  rank: 8
+  alpha: 16
+  dropout: 0.1
+  target_modules:
+  - q_proj
+  - k_proj
+  - v_proj
+  - out_proj
+  - qkv
+  - proj
+  - fc1
+  - fc2
+  - linear1
+  - linear2
+  apply_to_vision_encoder: true
+  apply_to_text_encoder: false
+  apply_to_geometry_encoder: false
+  apply_to_detr_encoder: true
+  apply_to_detr_decoder: true
+  apply_to_mask_decoder: true
+training:
+  data_dirs:
+  - data/PA/20221102-200912
+  - data/PA/20221102-202812
+  - data/PA/20221025-221803
+  - data/PA/20221025-225137
+  - data/PA/20221102-212102
+  train_split: train
+  target_category_id: 1
+  batch_size: 2
+  num_workers: 2
+  frame_order: true
+  train_shuffle: false
+  validation_splits:
+  - valid
+  learning_rate: 2e-5
+  weight_decay: 0.01
+  max_grad_norm: 1.0
+  num_epochs: 100
+  warmup_steps: 100
+  lr_scheduler: cosine
+  mixed_precision: bf16
+  seed: 42
+  early_stopping:
+    enabled: true
+    patience: 20
+    min_delta: 0.0001
+  augmentation:
+    enabled: true
+    hflip_prob: 0.5
+    rotation_prob: 0.5
+    rotation_deg: 15
+    brightness_contrast_prob: 0.5
+    brightness: 0.2
+    contrast: 0.2
+    gaussian_noise_prob: 0.35
+    gaussian_noise_std: 0.03
+    blur_prob: 0.25
+    blur_kernel: 3
+    blur_sigma: 0.8
+    elastic_like_prob: 0.3
+    translate_ratio: 0.05
+output:
+  output_dir: outputs/ablations/lora_rank/rank_8
+  logging_dir: logs/lora_rank_ablation
+  save_lora_only: true
+  push_to_hub: false
+evaluation:
+  metric: segm
+  save_predictions: true
+inference:
+  score_threshold: 0.1
+  new_det_thresh: 0.2
+  hotstart_delay: 0
+hardware:
+  device: cuda
+  dataloader_pin_memory: true
+  use_compile: false
